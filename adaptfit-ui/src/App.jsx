@@ -16,7 +16,7 @@ const navItems = [
   { to: '/trainer', icon: Zap, label: 'Trainer' },
   { to: '/exercises', icon: Dumbbell, label: 'Exercises' },
   { to: '/history', icon: History, label: 'History' },
-  { to: '/bmi', icon: Calculator, label: 'BMI Calc' },
+  { to: '/bmi', icon: Calculator, label: 'Goals & Metrics' },
   { to: '/account', icon: User, label: 'Account' },
 ]
 
