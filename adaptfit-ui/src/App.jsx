@@ -50,7 +50,10 @@ export default function App() {
     try { return JSON.parse(localStorage.getItem('adaptfit_user')) } catch { return null }
   })
 
-  const [theme, setTheme] = useState(() => localStorage.getItem('adaptfit_theme') || 'emerald')
+  const [theme, setTheme] = useState(() => {
+  const saved = localStorage.getItem('adaptfit_theme')
+  return saved && saved !== 'emerald' ? saved : 'stealth'
+})
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)

@@ -4,7 +4,7 @@ import { User, Link, LogOut, Check, Palette, Award, Bell, Trash2, Sliders, Info 
 const API = import.meta.env.VITE_API_URL || localStorage.getItem('adaptfit_url') || 'http://localhost:8080'
 
 const THEMES = [
-  { id: 'emerald', name: 'Emerald Aurora', colors: ['#22c55e', '#06b6d4', '#3b82f6'] },
+  
   { id: 'crimson', name: 'Cyber Crimson', colors: ['#f43f5e', '#ec4899', '#f59e0b'] },
   { id: 'cosmic', name: 'Cosmic Twilight', colors: ['#a855f7', '#6366f1', '#ec4899'] },
   { id: 'stealth', name: 'Classic Stealth', colors: ['#ffffff', '#71717a', '#27272a'] },

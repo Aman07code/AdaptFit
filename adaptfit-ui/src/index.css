@@ -18,26 +18,7 @@ body {
 }
 
 /* Theme Design Tokens */
-:root, [data-theme="emerald"] {
-  --theme-bg: #070a08;
-  --theme-surface: #0f1411;
-  --theme-surface-glow: rgba(34, 197, 94, 0.05);
-  --theme-border: rgba(34, 197, 94, 0.15);
-  --theme-border-hover: rgba(34, 197, 94, 0.4);
-  --theme-primary: #22c55e;
-  --theme-primary-rgb: 34, 197, 94;
-  --theme-primary-hover: #16a34a;
-  --theme-secondary: #06b6d4;
-  --theme-secondary-rgb: 6, 182, 212;
-  --theme-accent: #3b82f6;
-  --theme-gradient: linear-gradient(135deg, #22c55e, #06b6d4, #3b82f6);
-  --theme-gradient-primary: linear-gradient(135deg, #22c55e, #16a34a);
-  --theme-glow: 0 0 25px rgba(34, 197, 94, 0.06), inset 0 1px 0 rgba(34, 197, 94, 0.1);
-  --theme-glow-hover: 0 0 40px rgba(34, 197, 94, 0.14), inset 0 1px 0 rgba(34, 197, 94, 0.15);
-  --theme-pulse-glow-0: 0 0 15px rgba(34, 197, 94, 0.25);
-  --theme-pulse-glow-50: 0 0 35px rgba(34, 197, 94, 0.55);
-  --theme-orb-opacity: 0.11;
-}
+
 
 [data-theme="crimson"] {
   --theme-bg: #0b0507;
@@ -81,7 +62,7 @@ body {
   --theme-orb-opacity: 0.11;
 }
 
-[data-theme="stealth"] {
+:root, [data-theme="stealth"] {
   --theme-bg: #09090b;
   --theme-surface: #18181b;
   --theme-surface-glow: rgba(255, 255, 255, 0.03);
