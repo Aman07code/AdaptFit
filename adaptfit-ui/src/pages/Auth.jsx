@@ -314,7 +314,7 @@ export default function Auth({ onAuth }) {
           {/* Logo */}
           <div className="relative flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl flex items-center justify-center pulse-glow theme-gradient-primary-bg">
-              <Zap size={18} className="text-black" />
+              <img src="/favicon.svg" alt="AdaptFit Logo" className="w-5 h-5"/>
             </div>
             <span className="font-semibold text-lg gradient-text">AdaptFit</span>
           </div>
@@ -447,7 +447,7 @@ export default function Auth({ onAuth }) {
         {/* Logo */}
         <div className="relative flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl flex items-center justify-center pulse-glow theme-gradient-primary-bg">
-            <Zap size={18} className="text-black" />
+            <img src="/favicon.svg" alt="AdaptFit Logo" className="w-5 h-5"/>
           </div>
           <span className="font-semibold text-lg gradient-text">AdaptFit</span>
         </div>
@@ -515,7 +515,7 @@ export default function Auth({ onAuth }) {
           {/* Mobile logo */}
           <div className="flex lg:hidden items-center gap-3 mb-8">
             <div className="w-9 h-9 rounded-xl flex items-center justify-center theme-gradient-primary-bg pulse-glow">
-              <Zap size={16} className="text-black" />
+              <img src="/favicon.svg" alt="AdaptFit Logo" className="w-5 h-5 drop-shadow-[0_0_1px_rgba(0,0,0,1)]"/>
             </div>
             <span className="font-semibold gradient-text">AdaptFit</span>
           </div>
