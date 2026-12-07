@@ -4,8 +4,6 @@ import com.adaptfit.entity.EnergyLevel;
 import com.adaptfit.entity.RecoveryLevel;
 import com.adaptfit.entity.WorkoutGoal;
 import com.adaptfit.entity.WorkoutType;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -31,10 +29,13 @@ public record SaveWorkoutHistoryRequest(
         @NotEmpty(message = "Exercise ids are required")
         List<@NotNull(message = "Exercise id cannot be null") Long> exerciseIds,
 
-        @NotNull(message = "Actual duration is required")
-        @Min(value = 1, message = "Actual duration must be at least 1 minute")
-        @Max(value = 240, message = "Actual duration must be at most 240 minutes")
         Integer actualDurationMinutes,
+        Integer durationSeconds,
+        Integer completedExercises,
+        Integer completedSets,
+        Integer skippedExercises,
+        List<String> skippedExerciseNames,
+        Boolean anyExerciseSkipped,
 
         EnergyLevel energyLevel,
         RecoveryLevel recoveryLevel,

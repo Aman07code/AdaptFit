@@ -22,9 +22,12 @@ public record WorkoutHistoryResponse(
         LocalDateTime performedAt,
         String feedback,
         String notes,
+        boolean anyExerciseSkipped,
         List<ExerciseResponse> exercises
 ) {
     public static WorkoutHistoryResponse from(WorkoutHistory history) {
+        String notes = history.getNotes();
+        boolean hasSkipped = notes != null && notes.contains("[Skipped");
         return new WorkoutHistoryResponse(
                 history.getId(),
                 history.getUser().getId(),
@@ -37,7 +40,8 @@ public record WorkoutHistoryResponse(
                 history.getRecoveryLevel(),
                 history.getPerformedAt(),
                 history.getFeedback(),
-                history.getNotes(),
+                notes,
+                hasSkipped,
                 history.getWorkout().getExercises().stream()
                         .map(ExerciseResponse::from)
                         .toList()

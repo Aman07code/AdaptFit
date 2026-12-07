@@ -1,8 +1,11 @@
-import { useState, useEffect, useRef } from 'react'
-import { Zap, Clock, Flame, Loader, AlertTriangle, Target, X, Play, Pause, Award, Smile, ClipboardList, CheckCircle2 } from 'lucide-react'
+import { useState, useEffect, useRef, useCallback } from 'react'
+import { Zap, Clock, Flame, Loader, AlertTriangle, Target, X, Play, Pause, Award, Smile, ClipboardList, CheckCircle2, SkipForward } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 
 const API = import.meta.env.VITE_API_URL || localStorage.getItem('adaptfit_url') || 'http://localhost:8080'
+const MIN_WORKOUT_SECONDS = 60
+const MIN_GENERATED_DURATION_RATIO = 0.3
+const MIN_COMPLETED_EXERCISES = 1
 const GOALS = ['FAT_LOSS', 'MUSCLE_GAIN', 'ENDURANCE', 'FLEXIBILITY', 'GENERAL_FITNESS']
 const EQUIPMENT = ['NONE', 'DUMBBELLS', 'JUMP_ROPE', 'RESISTANCE_BAND', 'KETTLEBELL']
 const MUSCLE_GROUPS = ['Chest', 'Back', 'Shoulders', 'Arms', 'Legs', 'Core', 'Full Body', 'Cardio']
@@ -179,33 +182,41 @@ export default function Trainer() {
 
   // Active Workout Mode States
   const [activeWorkout, setActiveWorkout] = useState(false)
+  const [sessionStartTime, setSessionStartTime] = useState(null)
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
   const [timerPaused, setTimerPaused] = useState(false)
   const [completedExercises, setCompletedExercises] = useState([])
+  const [skippedExercises, setSkippedExercises] = useState([])
   const [workoutFeedback, setWorkoutFeedback] = useState('')
   const [workoutNotes, setWorkoutNotes] = useState('')
-  const [actualDuration, setActualDuration] = useState(35)
+  const [actualDuration, setActualDuration] = useState(1)
   const [loggingProgress, setLoggingProgress] = useState(false)
   const [celebration, setCelebration] = useState(false)
+  const [showEarlyFinishConfirm, setShowEarlyFinishConfirm] = useState(false)
 
-  // Timer interval loop
+  const accumulatedMsRef = useRef(0)
+  const lastResumedAtRef = useRef(null)
+  const durationManuallyEditedRef = useRef(false)
+
+  const computeActiveElapsedSeconds = useCallback(() => {
+    const runningMs = !timerPaused && lastResumedAtRef.current
+      ? Math.max(0, Date.now() - lastResumedAtRef.current)
+      : 0
+    return Math.floor((accumulatedMsRef.current + runningMs) / 1000)
+  }, [timerPaused])
+
+  // Timer interval loop backed by Date.now() timestamps
   useEffect(() => {
-    let interval = null
-    if (activeWorkout && !timerPaused) {
-      interval = setInterval(() => {
-        setElapsedSeconds(prev => prev + 1)
-      }, 1000)
-    }
+    if (!activeWorkout || timerPaused) return
+    const interval = setInterval(() => {
+      const nextSeconds = computeActiveElapsedSeconds()
+      setElapsedSeconds(nextSeconds)
+      if (!durationManuallyEditedRef.current) {
+        setActualDuration(Math.max(1, Math.round(nextSeconds / 60)))
+      }
+    }, 250)
     return () => clearInterval(interval)
-  }, [activeWorkout, timerPaused])
-
-  // Sync actual duration from live timer in minutes
-  useEffect(() => {
-    if (activeWorkout) {
-      const minutes = Math.max(1, Math.round(elapsedSeconds / 60))
-      setActualDuration(minutes)
-    }
-  }, [elapsedSeconds, activeWorkout])
+  }, [activeWorkout, timerPaused, computeActiveElapsedSeconds])
 
   const toggleEquipment = (e) => setEquipment(prev =>
     prev.includes(e) ? prev.filter(x => x !== e) : [...prev, e])
@@ -265,17 +276,52 @@ export default function Trainer() {
   }
 
   const startWorkout = () => {
+    const now = Date.now()
+    setSessionStartTime(now)
+    accumulatedMsRef.current = 0
+    lastResumedAtRef.current = now
+    durationManuallyEditedRef.current = false
     setActiveWorkout(true)
     setElapsedSeconds(0)
     setTimerPaused(false)
     setCompletedExercises([])
+    setSkippedExercises([])
     setWorkoutFeedback('')
     setWorkoutNotes('')
+    setActualDuration(1)
+    setError('')
+    setShowEarlyFinishConfirm(false)
+  }
+
+  const toggleTimerPause = () => {
+    if (timerPaused) {
+      lastResumedAtRef.current = Date.now()
+      setTimerPaused(false)
+    } else {
+      if (lastResumedAtRef.current) {
+        accumulatedMsRef.current += Math.max(0, Date.now() - lastResumedAtRef.current)
+        lastResumedAtRef.current = null
+      }
+      setElapsedSeconds(Math.floor(accumulatedMsRef.current / 1000))
+      setTimerPaused(true)
+    }
   }
 
   const toggleExerciseComplete = (id) => {
+    if (skippedExercises.includes(id)) {
+      setSkippedExercises(prev => prev.filter(x => x !== id))
+      return
+    }
     setCompletedExercises(prev =>
       prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]
+    )
+  }
+
+  const skipCurrentExercise = () => {
+    if (!currentActiveExerciseId) return
+    setCompletedExercises(prev => prev.filter(x => x !== currentActiveExerciseId))
+    setSkippedExercises(prev =>
+      prev.includes(currentActiveExerciseId) ? prev : [...prev, currentActiveExerciseId]
     )
   }
 
@@ -285,10 +331,18 @@ export default function Trainer() {
     return `${m}:${s}`
   }
 
-  const logWorkout = async () => {
+  const logWorkout = async (submittedDurationSeconds = computeActiveElapsedSeconds()) => {
     setLoggingProgress(true)
+    setError('')
     try {
       const token = localStorage.getItem('adaptfit_token')
+      const safeMinutes = Math.min(
+        240,
+        Math.max(1, Number(actualDuration) || Math.round(submittedDurationSeconds / 60) || 1)
+      )
+      const skippedExerciseList = (result.exercises || [])
+        .filter(ex => skippedExercises.includes(ex.id))
+        .map(ex => ex.name)
       const res = await fetch(`${API}/api/workout-history`, {
         method: 'POST',
         headers: {
@@ -301,7 +355,13 @@ export default function Trainer() {
           goal: result.goal,
           workoutType: result.workoutType,
           exerciseIds: result.exercises.map(ex => ex.id),
-          actualDurationMinutes: actualDuration,
+          actualDurationMinutes: safeMinutes,
+          durationSeconds: submittedDurationSeconds,
+          completedExercises: totalCompletedCount,
+          completedSets: totalCompletedCount,
+          skippedExercises: skippedExerciseList.length,
+          skippedExerciseNames: skippedExerciseList,
+          anyExerciseSkipped: skippedExerciseList.length > 0,
           energyLevel: energy,
           recoveryLevel: recovery,
           performedAt: new Date().toISOString().slice(0, 19),
@@ -314,33 +374,83 @@ export default function Trainer() {
         setCelebration(true)
         playVictorySound()
       } else {
-        const err = await res.json()
-        setError(err.message || 'Could not save workout log.')
+        let errorMessage = 'Could not save workout log.'
+        try {
+          const err = await res.json()
+          if (err?.validationErrors && Object.keys(err.validationErrors).length > 0) {
+            errorMessage = Object.values(err.validationErrors)[0]
+          } else if (err?.message) {
+            errorMessage = err.message
+          }
+        } catch {
+          // Keep default error message if body is not valid JSON
+        }
+        setError(errorMessage)
       }
-    } catch (e) {
+    } catch {
       setError('Connection to backend failed. Log was not saved.')
     }
     setLoggingProgress(false)
   }
 
+  const handleFinishClick = () => {
+    const currentElapsed = computeActiveElapsedSeconds()
+    setElapsedSeconds(currentElapsed)
+
+    if (totalCompletedCount < MIN_COMPLETED_EXERCISES || currentElapsed < requiredWorkoutSeconds) {
+      return
+    }
+
+    if (totalCompletedCount < totalExercises) {
+      setShowEarlyFinishConfirm(true)
+      return
+    }
+
+    logWorkout(currentElapsed)
+  }
+
   const cancelWorkout = () => {
     if (confirm('Cancel this active workout? Timer and progress will be lost.')) {
       setActiveWorkout(false)
+      setSessionStartTime(null)
+      accumulatedMsRef.current = 0
+      lastResumedAtRef.current = null
+      durationManuallyEditedRef.current = false
       setElapsedSeconds(0)
       setCompletedExercises([])
+      setSkippedExercises([])
+      setShowEarlyFinishConfirm(false)
+      setError('')
     }
   }
 
   // Active workout checklist details
   const totalExercises = result?.exercises?.length || 0
   const totalCompletedCount = completedExercises.length
+  const totalSkippedCount = skippedExercises.length
+  const anyExerciseSkipped = totalSkippedCount > 0
+  const skippedExerciseNames = result?.exercises
+    ?.filter(ex => skippedExercises.includes(ex.id))
+    ?.map(ex => ex.name) || []
+  const generatedDurationMinutes = result?.estimatedDurationMinutes || result?.availableTimeMinutes || time || 1
+  const requiredWorkoutSeconds = Math.max(
+    MIN_WORKOUT_SECONDS,
+    Math.ceil(generatedDurationMinutes * 60 * MIN_GENERATED_DURATION_RATIO)
+  )
+  const hasCompletedExercise = totalCompletedCount >= MIN_COMPLETED_EXERCISES
+  const hasMinDuration = elapsedSeconds >= requiredWorkoutSeconds
+  const canFinishWorkout = hasCompletedExercise && hasMinDuration
+  const remainingSeconds = Math.max(0, requiredWorkoutSeconds - elapsedSeconds)
   const progressPercent = totalExercises > 0 ? Math.round((totalCompletedCount / totalExercises) * 100) : 0
   const estimatedCaloriesBurned = result?.exercises
     ?.filter(ex => completedExercises.includes(ex.id))
     ?.reduce((sum, ex) => sum + (ex.caloriesEstimate || 0), 0) || 0
 
-  // Identify next active exercise
-  const currentActiveExerciseId = result?.exercises?.find(ex => !completedExercises.includes(ex.id))?.id
+  // Identify next active exercise (neither completed nor skipped)
+  const currentActiveExercise = result?.exercises?.find(
+    ex => !completedExercises.includes(ex.id) && !skippedExercises.includes(ex.id)
+  )
+  const currentActiveExerciseId = currentActiveExercise?.id
 
   // Active Workout Mode UI Cockpit
   if (activeWorkout) {
@@ -375,14 +485,25 @@ export default function Trainer() {
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 px-4 py-2 rounded-xl bg-orange-500/10 border border-orange-500/20 mb-6">
+              <div className="flex items-center gap-2 px-4 py-2 rounded-xl bg-orange-500/10 border border-orange-500/20 mb-4">
                 <span className="text-orange-400 text-sm font-semibold">Streak maintained! 🔥</span>
               </div>
+
+              {anyExerciseSkipped && (
+                <p className="text-xs text-amber-300/80 mb-4">
+                  Skipped exercises tracked: {totalSkippedCount} ({skippedExerciseNames.join(', ')})
+                </p>
+              )}
 
               <button 
                 onClick={() => {
                   setCelebration(false)
                   setActiveWorkout(false)
+                  setSessionStartTime(null)
+                  accumulatedMsRef.current = 0
+                  lastResumedAtRef.current = null
+                  durationManuallyEditedRef.current = false
+                  setSkippedExercises([])
                   setResult(null)
                   navigate('/')
                 }}
@@ -390,6 +511,60 @@ export default function Trainer() {
               >
                 Awesome, back to Dashboard!
               </button>
+            </div>
+          </div>
+        )}
+
+        {/* Early Finish Confirmation Dialog */}
+        {showEarlyFinishConfirm && (
+          <div
+            className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 page-enter"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="early-finish-title"
+          >
+            <div className="bg-theme-surface border border-white/10 rounded-3xl p-6 max-w-md w-full glow-card space-y-5">
+              <div className="flex items-start gap-3">
+                <div
+                  className="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0 border"
+                  style={{
+                    backgroundColor: 'rgba(var(--theme-primary-rgb), 0.1)',
+                    borderColor: 'rgba(var(--theme-primary-rgb), 0.2)',
+                    color: 'var(--theme-primary)',
+                  }}
+                >
+                  <AlertTriangle size={22} />
+                </div>
+                <div>
+                  <h3 id="early-finish-title" className="text-lg font-bold text-white">
+                    Finish Workout Early?
+                  </h3>
+                  <p className="text-sm text-white/60 mt-1">
+                    You&apos;ve only completed {totalCompletedCount} of {totalExercises} exercises
+                    {anyExerciseSkipped ? ` (${totalSkippedCount} skipped)` : ''}. Are you sure you want to finish early?
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowEarlyFinishConfirm(false)}
+                  className="flex-1 bg-white/5 hover:bg-white/10 text-white font-semibold py-3 rounded-xl transition-all duration-200 border border-white/10 text-sm"
+                >
+                  Keep Training
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowEarlyFinishConfirm(false)
+                    logWorkout(computeActiveElapsedSeconds())
+                  }}
+                  className="flex-1 theme-gradient-primary-bg text-black font-semibold py-3 rounded-xl transition-all duration-200 hover:opacity-90 text-sm"
+                >
+                  Finish Early
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -415,13 +590,18 @@ export default function Trainer() {
           <div className="space-y-4 lg:col-span-1">
             {/* Session Timer Card */}
             <div className="bg-theme-surface border border-white/5 rounded-2xl p-6 glow-card flex flex-col items-center">
-              <p className="text-xs text-white/30 uppercase tracking-wider mb-2">Elapsed time</p>
+              <p className="text-xs text-white/30 uppercase tracking-wider mb-1">Elapsed time</p>
+              {sessionStartTime && (
+                <p className="text-[11px] text-white/25 mb-2">
+                  Started at {new Date(sessionStartTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · Min target {formatTimer(requiredWorkoutSeconds)}
+                </p>
+              )}
               <p className="text-5xl font-mono font-bold text-white tracking-widest mb-6 transition-all duration-200" style={{ color: timerPaused ? 'rgba(255,255,255,0.3)' : 'var(--theme-primary)' }}>
                 {formatTimer(elapsedSeconds)}
               </p>
               <div className="flex gap-3 w-full">
                 <button 
-                  onClick={() => setTimerPaused(!timerPaused)}
+                  onClick={toggleTimerPause}
                   className="flex-1 flex items-center justify-center gap-2 bg-white/5 hover:bg-white/10 text-white font-semibold py-3 rounded-xl transition-all duration-200 border border-white/5"
                 >
                   {timerPaused ? <Play size={16} className="text-theme-primary" /> : <Pause size={16} />}
@@ -448,6 +628,14 @@ export default function Trainer() {
                   <p className="text-sm font-bold text-white">{estimatedCaloriesBurned} kcal</p>
                 </div>
               </div>
+
+              {anyExerciseSkipped && (
+                <div className="mt-3 rounded-xl p-3 border border-amber-500/20 bg-amber-500/5 text-xs">
+                  <p className="text-amber-300 font-medium">
+                    Skipped ({totalSkippedCount}): {skippedExerciseNames.join(', ')}
+                  </p>
+                </div>
+              )}
             </div>
 
             {/* Logger / Form Card */}
@@ -461,7 +649,10 @@ export default function Trainer() {
                 <input 
                   type="number" 
                   value={actualDuration}
-                  onChange={e => setActualDuration(Number(e.target.value))}
+                  onChange={e => {
+                    durationManuallyEditedRef.current = true
+                    setActualDuration(Number(e.target.value))
+                  }}
                   min="1" max="240"
                   className="w-full bg-white/5 border border-white/5 rounded-xl px-3 py-2.5 text-sm outline-none text-white focus:border-white/20"
                 />
@@ -488,21 +679,67 @@ export default function Trainer() {
               </div>
 
               <button 
-                onClick={logWorkout} 
-                disabled={loggingProgress}
-                className="w-full theme-gradient-primary-bg text-black font-semibold py-4 rounded-xl transition-all duration-200 flex items-center justify-center gap-2 pulse-glow shimmer disabled:opacity-50 hover:opacity-90 mt-2 text-sm"
+                type="button"
+                onClick={handleFinishClick} 
+                disabled={loggingProgress || !canFinishWorkout}
+                title={!canFinishWorkout ? `Complete at least 1 exercise and train for at least 30% of the generated workout (${formatTimer(requiredWorkoutSeconds)}) to finish` : undefined}
+                className={`w-full theme-gradient-primary-bg text-black font-semibold py-4 rounded-xl transition-all duration-200 flex items-center justify-center gap-2 mt-2 text-sm ${
+                  canFinishWorkout && !loggingProgress
+                    ? 'pulse-glow shimmer hover:opacity-90 cursor-pointer'
+                    : 'opacity-40 cursor-not-allowed'
+                }`}
               >
                 {loggingProgress ? <Loader size={16} className="animate-spin" /> : '🏁 Finish & Log Workout'}
               </button>
-              {error && <p className="text-red-400 text-xs text-center">{error}</p>}
+              {!canFinishWorkout && (
+                <div
+                  role="status"
+                  className="rounded-xl p-3 text-xs space-y-1.5 border"
+                  style={{
+                    backgroundColor: 'rgba(var(--theme-primary-rgb), 0.04)',
+                    borderColor: 'var(--theme-border)',
+                  }}
+                >
+                  <p className="text-white/60 font-medium">
+                    Complete at least 1 exercise and train for at least 30% of the {generatedDurationMinutes}m workout ({formatTimer(requiredWorkoutSeconds)}) to finish.
+                  </p>
+                  <div className="flex flex-col gap-1 text-[11px]">
+                    <span className={hasCompletedExercise ? 'text-green-400' : 'text-white/40'}>
+                      {hasCompletedExercise ? '✓' : '○'} Exercises completed: {totalCompletedCount} (need at least {MIN_COMPLETED_EXERCISES})
+                    </span>
+                    <span className={hasMinDuration ? 'text-green-400' : 'text-white/40'}>
+                      {hasMinDuration ? '✓' : '○'} Active time: {formatTimer(elapsedSeconds)} / {formatTimer(requiredWorkoutSeconds)}
+                      {!hasMinDuration && ` (${remainingSeconds}s remaining)`}
+                    </span>
+                  </div>
+                </div>
+              )}
+              {error && (
+                <div role="alert" className="bg-red-500/10 border border-red-500/20 rounded-xl p-3 flex items-center gap-2 text-red-400 text-xs">
+                  <AlertTriangle size={14} className="flex-shrink-0" />
+                  <span>{error}</span>
+                </div>
+              )}
             </div>
           </div>
 
           {/* Interactive Exercise List Column */}
           <div className="lg:col-span-2 space-y-3">
-            <p className="text-xs text-white/40 uppercase tracking-wider mb-1 px-1">Exercise Checklist</p>
+            <div className="flex items-center justify-between gap-3 mb-1 px-1">
+              <p className="text-xs text-white/40 uppercase tracking-wider">Exercise Checklist</p>
+              <button
+                type="button"
+                onClick={skipCurrentExercise}
+                disabled={!currentActiveExercise}
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all duration-200 border border-amber-500/20 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <SkipForward size={14} />
+                {currentActiveExercise ? `Skip: ${currentActiveExercise.name}` : 'All exercises reviewed'}
+              </button>
+            </div>
             {result.exercises?.map((ex, i) => {
               const isCompleted = completedExercises.includes(ex.id)
+              const isSkipped = skippedExercises.includes(ex.id)
               const isActive = ex.id === currentActiveExerciseId
 
               return (
@@ -511,24 +748,38 @@ export default function Trainer() {
                   onClick={() => toggleExerciseComplete(ex.id)}
                   className="glow-card shimmer rounded-2xl p-5 flex items-center gap-4 cursor-pointer transition-all duration-300"
                   style={{
-                    opacity: isCompleted ? 0.35 : 1,
+                    opacity: isCompleted ? 0.35 : isSkipped ? 0.55 : 1,
                     borderColor: isCompleted 
                       ? 'rgba(255,255,255,0.05)' 
-                      : isActive 
-                        ? 'var(--theme-primary)' 
-                        : 'var(--theme-border)',
+                      : isSkipped
+                        ? 'rgba(245, 158, 11, 0.3)'
+                        : isActive 
+                          ? 'var(--theme-primary)' 
+                          : 'var(--theme-border)',
                     boxShadow: isActive ? 'var(--theme-glow-hover)' : 'var(--theme-glow)'
                   }}
                 >
                   <div 
                     className="w-9 h-9 rounded-xl flex items-center justify-center text-sm font-semibold transition-all duration-300 flex-shrink-0"
                     style={{
-                      backgroundColor: isCompleted ? 'rgba(255,255,255,0.05)' : 'rgba(var(--theme-primary-rgb), 0.1)',
-                      color: isCompleted ? 'rgba(255,255,255,0.2)' : 'var(--theme-primary)',
-                      border: isCompleted ? '1px solid rgba(255,255,255,0.1)' : '1px solid rgba(var(--theme-primary-rgb), 0.2)'
+                      backgroundColor: isCompleted
+                        ? 'rgba(255,255,255,0.05)'
+                        : isSkipped
+                          ? 'rgba(245, 158, 11, 0.12)'
+                          : 'rgba(var(--theme-primary-rgb), 0.1)',
+                      color: isCompleted
+                        ? 'rgba(255,255,255,0.2)'
+                        : isSkipped
+                          ? '#fcd34d'
+                          : 'var(--theme-primary)',
+                      border: isCompleted
+                        ? '1px solid rgba(255,255,255,0.1)'
+                        : isSkipped
+                          ? '1px solid rgba(245, 158, 11, 0.25)'
+                          : '1px solid rgba(var(--theme-primary-rgb), 0.2)'
                     }}
                   >
-                    {isCompleted ? '✓' : i + 1}
+                    {isCompleted ? '✓' : isSkipped ? <SkipForward size={15} /> : i + 1}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
@@ -536,6 +787,11 @@ export default function Trainer() {
                       {isActive && (
                         <span className="text-[9px] font-bold text-black uppercase tracking-wider theme-gradient-primary-bg px-2 py-0.5 rounded-full animate-pulse">
                           Current Focus
+                        </span>
+                      )}
+                      {isSkipped && (
+                        <span className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/20">
+                          Skipped · Click to restore
                         </span>
                       )}
                     </div>
