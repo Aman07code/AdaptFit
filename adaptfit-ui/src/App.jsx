@@ -16,7 +16,7 @@ const navItems = [
   { to: '/trainer', icon: Zap, label: 'Trainer' },
   { to: '/exercises', icon: Dumbbell, label: 'Exercises' },
   { to: '/history', icon: History, label: 'History' },
-  { to: '/bmi', icon: Calculator, label: 'BMI Calc' },
+  { to: '/bmi', icon: Calculator, label: 'Goals & Metrics' },
   { to: '/account', icon: User, label: 'Account' },
 ]
 
@@ -90,7 +90,7 @@ export default function App() {
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }}
             className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl flex items-center justify-center pulse-glow theme-gradient-primary-bg">
-              <Zap size={16} className="text-black" />
+              <img src= "/favicon.svg" alt="AdaptFit" className="w-4 h-4 object-contain drop-shadow-[0_0_1px_rgba(0,0,0,1)]"/>
             </div>
             <div>
               <p className="font-semibold text-sm gradient-text">AdaptFit</p>
