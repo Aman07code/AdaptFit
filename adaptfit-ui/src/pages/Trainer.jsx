@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { Zap, Clock, Flame, Loader, AlertTriangle, Target, X, Play, Pause, Award, Smile, ClipboardList, CheckCircle2, SkipForward } from 'lucide-react'
+import { Zap, Clock, Flame, Loader, AlertTriangle, Target, X, Play, Pause, Award, ClipboardList, CheckCircle2, SkipForward, Timer } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import ExerciseAnimator from '../components/ExerciseAnimator'
 
 const API = import.meta.env.VITE_API_URL || localStorage.getItem('adaptfit_url') || 'http://localhost:8080'
 const MIN_WORKOUT_SECONDS = 60
@@ -12,7 +13,7 @@ const MUSCLE_GROUPS = ['Chest', 'Back', 'Shoulders', 'Arms', 'Legs', 'Core', 'Fu
 
 const LevelBtn = ({ label, active, onClick }) => (
   <button onClick={onClick}
-    className={`px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${
+    className={`px-4 py-2 min-h-[44px] rounded-xl text-sm font-medium transition-all duration-200 ${
       active 
         ? 'theme-gradient-primary-bg text-black font-semibold shadow-lg shadow-[var(--theme-primary)]/10' 
         : 'bg-white/5 text-white/50 hover:bg-white/10 hover:text-white'
@@ -193,6 +194,7 @@ export default function Trainer() {
   const [loggingProgress, setLoggingProgress] = useState(false)
   const [celebration, setCelebration] = useState(false)
   const [showEarlyFinishConfirm, setShowEarlyFinishConfirm] = useState(false)
+  const [restSecondsRemaining, setRestSecondsRemaining] = useState(0)
 
   const accumulatedMsRef = useRef(0)
   const lastResumedAtRef = useRef(null)
@@ -217,6 +219,15 @@ export default function Trainer() {
     }, 250)
     return () => clearInterval(interval)
   }, [activeWorkout, timerPaused, computeActiveElapsedSeconds])
+
+  const hasRestTimer = restSecondsRemaining > 0
+  useEffect(() => {
+    if (!activeWorkout || timerPaused || !hasRestTimer) return
+    const interval = setInterval(() => {
+      setRestSecondsRemaining(prev => (prev <= 1 ? 0 : prev - 1))
+    }, 1000)
+    return () => clearInterval(interval)
+  }, [activeWorkout, timerPaused, hasRestTimer])
 
   const toggleEquipment = (e) => setEquipment(prev =>
     prev.includes(e) ? prev.filter(x => x !== e) : [...prev, e])
@@ -291,6 +302,7 @@ export default function Trainer() {
     setActualDuration(1)
     setError('')
     setShowEarlyFinishConfirm(false)
+    setRestSecondsRemaining(0)
   }
 
   const toggleTimerPause = () => {
@@ -310,11 +322,21 @@ export default function Trainer() {
   const toggleExerciseComplete = (id) => {
     if (skippedExercises.includes(id)) {
       setSkippedExercises(prev => prev.filter(x => x !== id))
+      setRestSecondsRemaining(0)
       return
     }
-    setCompletedExercises(prev =>
-      prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]
-    )
+    const alreadyCompleted = completedExercises.includes(id)
+    const nextCompleted = alreadyCompleted
+      ? completedExercises.filter(x => x !== id)
+      : [...completedExercises, id]
+    setCompletedExercises(nextCompleted)
+
+    if (!alreadyCompleted) {
+      const hasNextRemaining = (result?.exercises || []).some(
+        ex => !nextCompleted.includes(ex.id) && !skippedExercises.includes(ex.id)
+      )
+      setRestSecondsRemaining(hasNextRemaining ? 15 : 0)
+    }
   }
 
   const skipCurrentExercise = () => {
@@ -323,6 +345,7 @@ export default function Trainer() {
     setSkippedExercises(prev =>
       prev.includes(currentActiveExerciseId) ? prev : [...prev, currentActiveExerciseId]
     )
+    setRestSecondsRemaining(0)
   }
 
   const formatTimer = (secs) => {
@@ -420,6 +443,7 @@ export default function Trainer() {
       setCompletedExercises([])
       setSkippedExercises([])
       setShowEarlyFinishConfirm(false)
+      setRestSecondsRemaining(0)
       setError('')
     }
   }
@@ -451,36 +475,37 @@ export default function Trainer() {
     ex => !completedExercises.includes(ex.id) && !skippedExercises.includes(ex.id)
   )
   const currentActiveExerciseId = currentActiveExercise?.id
+  const isResting = restSecondsRemaining > 0 && Boolean(currentActiveExercise)
 
   // Active Workout Mode UI Cockpit
   if (activeWorkout) {
     return (
-      <div className="p-8 page-enter relative min-h-screen">
+      <div className="p-4 sm:p-6 md:p-8 page-enter relative min-h-screen overflow-x-hidden">
         {/* Victory Celebration Modal */}
         {celebration && (
           <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-xl flex items-center justify-center p-4 page-enter">
             <ConfettiParticles />
-            <div className="bg-theme-surface border border-white/10 rounded-3xl p-8 max-w-md w-full text-center glow-card flex flex-col items-center relative z-10 animate-scale-up">
-              <div className="w-20 h-20 rounded-full bg-yellow-500/10 flex items-center justify-center mb-6 border border-yellow-500/20 float">
-                <Award size={42} className="text-yellow-400" />
+            <div className="bg-theme-surface border border-white/10 rounded-3xl p-5 sm:p-8 max-w-md w-full max-h-[90vh] overflow-y-auto text-center glow-card flex flex-col items-center relative z-10 animate-scale-up">
+              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-yellow-500/10 flex items-center justify-center mb-5 sm:mb-6 border border-yellow-500/20 float">
+                <Award size={38} className="text-yellow-400" />
               </div>
-              <h2 className="text-2xl font-bold text-white mb-2">Workout Crushed! 🎉</h2>
+              <h2 className="text-xl sm:text-2xl font-bold text-white mb-2">Workout Crushed! 🎉</h2>
               <p className="text-white/40 text-sm mb-6">Fantastic job, {user.name}! Your activity details have been securely logged to your history profile.</p>
 
-              <div className="grid grid-cols-3 gap-3 w-full mb-8">
-                <div className="bg-white/2 border border-white/5 rounded-2xl p-4">
+              <div className="grid grid-cols-3 gap-2 sm:gap-3 w-full mb-6 sm:mb-8">
+                <div className="bg-white/2 border border-white/5 rounded-2xl p-3 sm:p-4">
                   <Clock size={18} style={{ color: 'var(--theme-primary)' }} className="mx-auto mb-2" />
-                  <p className="font-semibold text-lg text-white">{actualDuration}m</p>
+                  <p className="font-semibold text-base sm:text-lg text-white">{actualDuration}m</p>
                   <p className="text-[10px] text-white/30 uppercase tracking-wider">Minutes</p>
                 </div>
-                <div className="bg-white/2 border border-white/5 rounded-2xl p-4">
+                <div className="bg-white/2 border border-white/5 rounded-2xl p-3 sm:p-4">
                   <CheckCircle2 size={18} style={{ color: 'var(--theme-secondary)' }} className="mx-auto mb-2" />
-                  <p className="font-semibold text-lg text-white">{totalCompletedCount}</p>
+                  <p className="font-semibold text-base sm:text-lg text-white">{totalCompletedCount}</p>
                   <p className="text-[10px] text-white/30 uppercase tracking-wider">Exercises</p>
                 </div>
-                <div className="bg-white/2 border border-white/5 rounded-2xl p-4">
+                <div className="bg-white/2 border border-white/5 rounded-2xl p-3 sm:p-4">
                   <Flame size={18} className="text-orange-400 mx-auto mb-2" />
-                  <p className="font-semibold text-lg text-white">{estimatedCaloriesBurned}</p>
+                  <p className="font-semibold text-base sm:text-lg text-white">{estimatedCaloriesBurned}</p>
                   <p className="text-[10px] text-white/30 uppercase tracking-wider">Calories</p>
                 </div>
               </div>
@@ -507,7 +532,7 @@ export default function Trainer() {
                   setResult(null)
                   navigate('/')
                 }}
-                className="w-full theme-gradient-primary-bg text-black font-bold py-3.5 rounded-2xl transition-all duration-200 shadow-lg shadow-[var(--theme-primary)]/10 hover:opacity-90 text-sm"
+                className="w-full min-h-[44px] theme-gradient-primary-bg text-black font-bold py-3.5 rounded-2xl transition-all duration-200 shadow-lg shadow-[var(--theme-primary)]/10 hover:opacity-90 text-sm"
               >
                 Awesome, back to Dashboard!
               </button>
@@ -523,7 +548,7 @@ export default function Trainer() {
             aria-modal="true"
             aria-labelledby="early-finish-title"
           >
-            <div className="bg-theme-surface border border-white/10 rounded-3xl p-6 max-w-md w-full glow-card space-y-5">
+            <div className="bg-theme-surface border border-white/10 rounded-3xl p-5 sm:p-6 max-w-md w-full max-h-[90vh] overflow-y-auto glow-card space-y-5">
               <div className="flex items-start gap-3">
                 <div
                   className="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0 border"
@@ -546,11 +571,11 @@ export default function Trainer() {
                 </div>
               </div>
 
-              <div className="flex gap-3 pt-1">
+              <div className="flex flex-col-reverse sm:flex-row gap-3 pt-1">
                 <button
                   type="button"
                   onClick={() => setShowEarlyFinishConfirm(false)}
-                  className="flex-1 bg-white/5 hover:bg-white/10 text-white font-semibold py-3 rounded-xl transition-all duration-200 border border-white/10 text-sm"
+                  className="flex-1 min-h-[44px] bg-white/5 hover:bg-white/10 text-white font-semibold py-3 rounded-xl transition-all duration-200 border border-white/10 text-sm"
                 >
                   Keep Training
                 </button>
@@ -560,7 +585,7 @@ export default function Trainer() {
                     setShowEarlyFinishConfirm(false)
                     logWorkout(computeActiveElapsedSeconds())
                   }}
-                  className="flex-1 theme-gradient-primary-bg text-black font-semibold py-3 rounded-xl transition-all duration-200 hover:opacity-90 text-sm"
+                  className="flex-1 min-h-[44px] theme-gradient-primary-bg text-black font-semibold py-3 rounded-xl transition-all duration-200 hover:opacity-90 text-sm"
                 >
                   Finish Early
                 </button>
@@ -569,17 +594,17 @@ export default function Trainer() {
           </div>
         )}
 
-        <div className="flex items-center justify-between mb-8 border-b border-white/5 pb-6">
-          <div>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 sm:mb-8 border-b border-white/5 pb-5 sm:pb-6">
+          <div className="min-w-0 flex-1">
             <p className="text-theme-primary text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5 mb-1 animate-pulse">
               <span className="w-2 h-2 rounded-full bg-theme-primary animate-ping" />
               Active workout session
             </p>
-            <h1 className="text-2xl font-bold text-white truncate max-w-md">{result.recommendationName}</h1>
+            <h1 className="text-[clamp(1.25rem,3.5vw,1.5rem)] md:text-2xl font-bold text-white break-words sm:truncate sm:max-w-md">{result.recommendationName}</h1>
           </div>
           <button 
             onClick={cancelWorkout}
-            className="flex items-center gap-1.5 bg-red-500/5 hover:bg-red-500/10 text-red-400 border border-red-500/10 px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200"
+            className="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-1.5 bg-red-500/5 hover:bg-red-500/10 text-red-400 border border-red-500/10 px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 flex-shrink-0"
           >
             <X size={15} /> Cancel session
           </button>
@@ -589,20 +614,20 @@ export default function Trainer() {
           {/* Controls Panel */}
           <div className="space-y-4 lg:col-span-1">
             {/* Session Timer Card */}
-            <div className="bg-theme-surface border border-white/5 rounded-2xl p-6 glow-card flex flex-col items-center">
+            <div className="bg-theme-surface border border-white/5 rounded-2xl p-4 sm:p-6 glow-card flex flex-col items-center">
               <p className="text-xs text-white/30 uppercase tracking-wider mb-1">Elapsed time</p>
               {sessionStartTime && (
-                <p className="text-[11px] text-white/25 mb-2">
+                <p className="text-[11px] text-white/25 mb-2 text-center">
                   Started at {new Date(sessionStartTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · Min target {formatTimer(requiredWorkoutSeconds)}
                 </p>
               )}
-              <p className="text-5xl font-mono font-bold text-white tracking-widest mb-6 transition-all duration-200" style={{ color: timerPaused ? 'rgba(255,255,255,0.3)' : 'var(--theme-primary)' }}>
+              <p className="text-[clamp(2.25rem,10vw,3rem)] sm:text-5xl font-mono font-bold text-white tracking-widest mb-6 transition-all duration-200 tabular-nums" style={{ color: timerPaused ? 'rgba(255,255,255,0.3)' : 'var(--theme-primary)' }}>
                 {formatTimer(elapsedSeconds)}
               </p>
               <div className="flex gap-3 w-full">
                 <button 
                   onClick={toggleTimerPause}
-                  className="flex-1 flex items-center justify-center gap-2 bg-white/5 hover:bg-white/10 text-white font-semibold py-3 rounded-xl transition-all duration-200 border border-white/5"
+                  className="flex-1 min-h-[44px] flex items-center justify-center gap-2 bg-white/5 hover:bg-white/10 text-white font-semibold py-3 rounded-xl transition-all duration-200 border border-white/5"
                 >
                   {timerPaused ? <Play size={16} className="text-theme-primary" /> : <Pause size={16} />}
                   {timerPaused ? 'Resume' : 'Pause'}
@@ -611,7 +636,7 @@ export default function Trainer() {
             </div>
 
             {/* Session Progress Card */}
-            <div className="bg-theme-surface border border-white/5 rounded-2xl p-6 glow-card">
+            <div className="bg-theme-surface border border-white/5 rounded-2xl p-4 sm:p-6 glow-card">
               <p className="text-xs text-white/30 uppercase tracking-wider mb-3">Session Progress</p>
               <div className="flex items-end justify-between mb-1.5">
                 <span className="text-sm font-semibold text-white">{progressPercent}% done</span>
@@ -639,7 +664,7 @@ export default function Trainer() {
             </div>
 
             {/* Logger / Form Card */}
-            <div className="bg-theme-surface border border-white/5 rounded-2xl p-6 glow-card space-y-4">
+            <div className="bg-theme-surface border border-white/5 rounded-2xl p-4 sm:p-6 glow-card space-y-4">
               <div className="flex items-center gap-2 border-b border-white/5 pb-3">
                 <ClipboardList size={16} style={{ color: 'var(--theme-primary)' }} />
                 <h3 className="font-semibold text-sm text-white">Log Actual Metrics</h3>
@@ -683,7 +708,7 @@ export default function Trainer() {
                 onClick={handleFinishClick} 
                 disabled={loggingProgress || !canFinishWorkout}
                 title={!canFinishWorkout ? `Complete at least 1 exercise and train for at least 30% of the generated workout (${formatTimer(requiredWorkoutSeconds)}) to finish` : undefined}
-                className={`w-full theme-gradient-primary-bg text-black font-semibold py-4 rounded-xl transition-all duration-200 flex items-center justify-center gap-2 mt-2 text-sm ${
+                className={`w-full min-h-[48px] theme-gradient-primary-bg text-black font-semibold py-4 rounded-xl transition-all duration-200 flex items-center justify-center gap-2 mt-2 text-sm ${
                   canFinishWorkout && !loggingProgress
                     ? 'pulse-glow shimmer hover:opacity-90 cursor-pointer'
                     : 'opacity-40 cursor-not-allowed'
@@ -724,17 +749,114 @@ export default function Trainer() {
           </div>
 
           {/* Interactive Exercise List Column */}
-          <div className="lg:col-span-2 space-y-3">
-            <div className="flex items-center justify-between gap-3 mb-1 px-1">
+          <div className="lg:col-span-2 space-y-4 min-w-0">
+            {/* Active Exercise Spotlight + Biomechanical Animation Card */}
+            {currentActiveExercise && (
+              <div
+                className="bg-theme-surface rounded-2xl p-4 sm:p-5 border glow-card"
+                style={{
+                  borderColor: isResting ? 'var(--theme-secondary)' : 'var(--theme-primary)',
+                  boxShadow: 'var(--theme-glow-hover)',
+                }}
+              >
+                <div className="flex flex-col md:flex-row gap-4 sm:gap-5 items-stretch md:items-center">
+                  {/* Animation Panel: full-width above controls on mobile (<768px), side-by-side on desktop */}
+                  <div className="w-full md:w-[260px] lg:w-[280px] flex-shrink-0">
+                    <ExerciseAnimator
+                      exerciseName={currentActiveExercise.name}
+                      category={currentActiveExercise.workoutType}
+                      equipment={currentActiveExercise.equipment}
+                      intensity={currentActiveExercise.intensity}
+                      isResting={isResting}
+                      isPaused={timerPaused}
+                    />
+                  </div>
+
+                  {/* Active Exercise Controls & Guidance */}
+                  <div className="flex-1 min-w-0 flex flex-col justify-between gap-4">
+                    <div className="min-w-0">
+                      <div className="flex items-center flex-wrap gap-2 mb-2">
+                        <span
+                          className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full"
+                          style={{
+                            backgroundColor: isResting
+                              ? 'rgba(var(--theme-secondary-rgb), 0.14)'
+                              : 'rgba(var(--theme-primary-rgb), 0.14)',
+                            color: isResting ? 'var(--theme-secondary)' : 'var(--theme-primary)',
+                          }}
+                        >
+                          {isResting ? `Rest Countdown · ${restSecondsRemaining}s` : 'Active Exercise'}
+                        </span>
+                        <span className="text-xs text-white/40">
+                          {currentActiveExercise.muscleGroup} · {currentActiveExercise.equipment}
+                        </span>
+                      </div>
+
+                      <h2 className="text-lg sm:text-xl font-bold text-white break-words">
+                        {isResting ? `Up next: ${currentActiveExercise.name}` : currentActiveExercise.name}
+                      </h2>
+
+                      <p className="text-xs text-white/40 mt-1">
+                        {currentActiveExercise.durationMinutes} min · {currentActiveExercise.caloriesEstimate} cal · {currentActiveExercise.intensity}
+                      </p>
+
+                      {currentActiveExercise.description && (
+                        <p className="text-xs text-white/50 mt-2.5 leading-relaxed">
+                          {currentActiveExercise.description}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row flex-wrap gap-2.5 pt-1">
+                      {isResting ? (
+                        <button
+                          type="button"
+                          onClick={() => setRestSecondsRemaining(0)}
+                          className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl text-xs font-semibold text-black theme-gradient-primary-bg hover:opacity-90 transition-all flex items-center justify-center gap-1.5"
+                        >
+                          <Play size={14} /> Skip Rest & Start Next
+                        </button>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => toggleExerciseComplete(currentActiveExercise.id)}
+                            className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl text-xs font-semibold text-black theme-gradient-primary-bg hover:opacity-90 transition-all flex items-center justify-center gap-1.5"
+                          >
+                            <CheckCircle2 size={15} /> Complete Exercise
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setRestSecondsRemaining(15)}
+                            className="min-h-[44px] px-3.5 py-2.5 rounded-xl text-xs font-semibold border border-white/10 bg-white/5 hover:bg-white/10 text-white/80 transition-all flex items-center justify-center gap-1.5"
+                          >
+                            <Timer size={14} style={{ color: 'var(--theme-secondary)' }} /> Rest 15s
+                          </button>
+                          <button
+                            type="button"
+                            onClick={skipCurrentExercise}
+                            className="min-h-[44px] px-3.5 py-2.5 rounded-xl text-xs font-semibold border border-amber-500/20 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 transition-all flex items-center justify-center gap-1.5"
+                          >
+                            <SkipForward size={14} /> Skip
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 mb-1 px-1">
               <p className="text-xs text-white/40 uppercase tracking-wider">Exercise Checklist</p>
               <button
                 type="button"
                 onClick={skipCurrentExercise}
                 disabled={!currentActiveExercise}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all duration-200 border border-amber-500/20 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 disabled:opacity-40 disabled:cursor-not-allowed"
+                className="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all duration-200 border border-amber-500/20 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 disabled:opacity-40 disabled:cursor-not-allowed max-w-full"
               >
-                <SkipForward size={14} />
-                {currentActiveExercise ? `Skip: ${currentActiveExercise.name}` : 'All exercises reviewed'}
+                <SkipForward size={14} className="flex-shrink-0" />
+                <span className="truncate">{currentActiveExercise ? `Skip: ${currentActiveExercise.name}` : 'All exercises reviewed'}</span>
               </button>
             </div>
             {result.exercises?.map((ex, i) => {
@@ -746,7 +868,7 @@ export default function Trainer() {
                 <div 
                   key={ex.id}
                   onClick={() => toggleExerciseComplete(ex.id)}
-                  className="glow-card shimmer rounded-2xl p-5 flex items-center gap-4 cursor-pointer transition-all duration-300"
+                  className="glow-card shimmer rounded-2xl p-4 sm:p-5 flex items-start sm:items-center gap-3 sm:gap-4 cursor-pointer transition-all duration-300 min-h-[44px]"
                   style={{
                     opacity: isCompleted ? 0.35 : isSkipped ? 0.55 : 1,
                     borderColor: isCompleted 
@@ -782,8 +904,8 @@ export default function Trainer() {
                     {isCompleted ? '✓' : isSkipped ? <SkipForward size={15} /> : i + 1}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
-                      <p className="font-semibold text-sm text-white truncate">{ex.name}</p>
+                    <div className="flex items-center flex-wrap gap-2 mb-1">
+                      <p className="font-semibold text-sm text-white break-words sm:truncate">{ex.name}</p>
                       {isActive && (
                         <span className="text-[9px] font-bold text-black uppercase tracking-wider theme-gradient-primary-bg px-2 py-0.5 rounded-full animate-pulse">
                           Current Focus
@@ -795,7 +917,7 @@ export default function Trainer() {
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-white/40 truncate">{ex.muscleGroup} · {ex.equipment} · {ex.durationMinutes}min · {ex.caloriesEstimate} cal</p>
+                    <p className="text-xs text-white/40 break-words sm:truncate">{ex.muscleGroup} · {ex.equipment} · {ex.durationMinutes}min · {ex.caloriesEstimate} cal</p>
                     <p className="text-xs text-white/30 mt-2 leading-relaxed italic">{ex.description}</p>
                   </div>
                   <span className={`text-xs px-2.5 py-1 rounded-full flex-shrink-0 border font-medium ${
@@ -815,33 +937,33 @@ export default function Trainer() {
   }
 
   return (
-    <div className="p-8 page-enter">
-      <div className="mb-8">
+    <div className="p-4 sm:p-6 md:p-8 page-enter overflow-x-hidden">
+      <div className="mb-6 sm:mb-8">
         <p className="text-white/40 text-sm mb-1">Adaptive trainer</p>
-        <h1 className="text-3xl font-semibold">Generate <span className="gradient-text">workout</span></h1>
+        <h1 className="text-[clamp(1.5rem,4vw,1.875rem)] md:text-3xl font-semibold">Generate <span className="gradient-text">workout</span></h1>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="space-y-4">
+        <div className="space-y-4 min-w-0">
 
           {/* Energy */}
-          <div className="glow-card rounded-2xl p-5">
+          <div className="glow-card rounded-2xl p-4 sm:p-5">
             <p className="text-xs text-white/40 mb-3 uppercase tracking-wider">Energy level</p>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {['LOW', 'MEDIUM', 'HIGH'].map(l => <LevelBtn key={l} label={l} active={energy === l} onClick={() => setEnergy(l)} />)}
             </div>
           </div>
 
           {/* Recovery */}
-          <div className="glow-card rounded-2xl p-5">
+          <div className="glow-card rounded-2xl p-4 sm:p-5">
             <p className="text-xs text-white/40 mb-3 uppercase tracking-wider">Recovery level</p>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {['LOW', 'MEDIUM', 'HIGH'].map(l => <LevelBtn key={l} label={l} active={recovery === l} onClick={() => setRecovery(l)} />)}
             </div>
           </div>
 
           {/* Goal */}
-          <div className="glow-card rounded-2xl p-5">
+          <div className="glow-card rounded-2xl p-4 sm:p-5">
             <p className="text-xs text-white/40 mb-3 uppercase tracking-wider">Goal</p>
             <div className="flex flex-wrap gap-2">
               {GOALS.map(g => <LevelBtn key={g} label={g.replace(/_/g, ' ')} active={goal === g} onClick={() => setGoal(g)} />)}
@@ -849,7 +971,7 @@ export default function Trainer() {
           </div>
 
           {/* Equipment */}
-          <div className="glow-card rounded-2xl p-5">
+          <div className="glow-card rounded-2xl p-4 sm:p-5">
             <p className="text-xs text-white/40 mb-3 uppercase tracking-wider">Equipment</p>
             <div className="flex flex-wrap gap-2">
               {EQUIPMENT.map(e => <LevelBtn key={e} label={e.replace(/_/g, ' ')} active={equipment.includes(e)} onClick={() => toggleEquipment(e)} />)}
@@ -857,7 +979,7 @@ export default function Trainer() {
           </div>
 
           {/* Muscle Group Selector */}
-          <div className="rounded-2xl p-5 glow-card" 
+          <div className="rounded-2xl p-4 sm:p-5 glow-card" 
             style={{ 
               borderColor: 'rgba(var(--theme-secondary-rgb), 0.2)', 
               boxShadow: '0 0 20px rgba(var(--theme-secondary-rgb), 0.05)' 
@@ -877,7 +999,7 @@ export default function Trainer() {
                       else if (status === 'target') { setTargetMuscles(p => p.filter(x => x !== muscle)); setInjuries(p => [...p, muscle]) }
                       else { setInjuries(p => p.filter(x => x !== muscle)) }
                     }}
-                    className="px-3 py-1.5 rounded-xl text-xs font-medium transition-all duration-200 border"
+                    className="px-3 py-2 min-h-[44px] rounded-xl text-xs font-medium transition-all duration-200 border"
                     style={{
                       backgroundColor: status === 'target' ? 'rgba(var(--theme-secondary-rgb), 0.15)' : status === 'injured' ? 'rgba(239, 68, 68, 0.1)' : 'rgba(255,255,255,0.02)',
                       color: status === 'target' ? 'var(--theme-secondary)' : status === 'injured' ? '#f87171' : 'rgba(255,255,255,0.4)',
@@ -888,7 +1010,7 @@ export default function Trainer() {
                 )
               })}
             </div>
-            <div className="flex gap-4 mt-3">
+            <div className="flex flex-wrap gap-3 sm:gap-4 mt-3">
               {targetMuscles.length > 0 && (
                 <p className="text-xs" style={{ color: 'var(--theme-secondary)' }}>🎯 Targeting: {targetMuscles.join(', ')}</p>
               )}
@@ -898,14 +1020,14 @@ export default function Trainer() {
             </div>
             {(targetMuscles.length > 0 || injuries.length > 0) && (
               <button onClick={() => { setTargetMuscles([]); setInjuries([]) }}
-                className="text-xs text-white/20 hover:text-white/50 mt-2 flex items-center gap-1 transition-colors duration-200">
+                className="text-xs text-white/20 hover:text-white/50 mt-2 min-h-[44px] px-2 flex items-center gap-1 transition-colors duration-200">
                 <X size={10} /> Clear all
               </button>
             )}
           </div>
 
           {/* Time */}
-          <div className="glow-card rounded-2xl p-5">
+          <div className="glow-card rounded-2xl p-4 sm:p-5">
             <div className="flex justify-between mb-3">
               <p className="text-xs text-white/40 uppercase tracking-wider">Available time</p>
               <p className="text-sm font-medium" style={{ color: 'var(--theme-primary)' }}>{time} min</p>
@@ -921,7 +1043,7 @@ export default function Trainer() {
           </div>
 
           <button onClick={generate} disabled={loading}
-            className="w-full theme-gradient-primary-bg text-black font-semibold py-4 rounded-2xl transition-all duration-200 flex items-center justify-center gap-2 pulse-glow shimmer disabled:opacity-50 hover:opacity-90">
+            className="w-full min-h-[48px] theme-gradient-primary-bg text-black font-semibold py-4 rounded-2xl transition-all duration-200 flex items-center justify-center gap-2 pulse-glow shimmer disabled:opacity-50 hover:opacity-90">
             {loading ? <Loader size={18} className="animate-spin" /> : <Zap size={18} />}
             {loading ? 'Generating...' : 'Generate workout'}
           </button>
@@ -934,9 +1056,9 @@ export default function Trainer() {
         </div>
 
         {/* Result */}
-        <div>
+        <div className="min-w-0">
           {!result && !loading && (
-            <div className="glow-card rounded-2xl p-8 h-full flex flex-col items-center justify-center text-center min-h-[300px]">
+            <div className="glow-card rounded-2xl p-6 sm:p-8 h-full flex flex-col items-center justify-center text-center min-h-[260px] sm:min-h-[300px]">
               <div className="float">
                 <Zap size={48} style={{ color: 'var(--theme-primary)', opacity: 0.2 }} className="mb-4" />
               </div>
@@ -947,7 +1069,7 @@ export default function Trainer() {
           )}
 
           {result && (
-            <div className="gradient-border rounded-2xl p-6 space-y-5">
+            <div className="gradient-border rounded-2xl p-4 sm:p-6 space-y-5">
               <div>
                 <div className="flex flex-wrap gap-2 mb-3">
                   <span className="text-xs px-3 py-1 rounded-full border font-medium"
@@ -980,15 +1102,15 @@ export default function Trainer() {
                     <span className="text-xs bg-red-500/10 text-red-400 px-3 py-1 rounded-full border border-red-500/20 font-medium">🚫 {injuries.length} avoided</span>
                   )}
                 </div>
-                <h2 className="text-xl font-semibold">{result.recommendationName}</h2>
+                <h2 className="text-lg sm:text-xl font-semibold break-words">{result.recommendationName}</h2>
                 <p className="text-white/40 text-sm mt-2">{result.recommendationReason}</p>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
                 {[[Clock, `${result.estimatedDurationMinutes}m`, 'Duration'], [Zap, result.intensity, 'Intensity'], [Flame, result.exercises?.length, 'Exercises']].map(([Icon, val, label]) => (
                   <div key={label} className="bg-white/2 rounded-xl p-3 text-center border border-white/5">
                     <Icon size={16} className="text-white/40 mx-auto mb-1" />
-                    <p className="font-semibold">{val}</p>
+                    <p className="font-semibold text-sm sm:text-base">{val}</p>
                     <p className="text-xs text-white/40">{label}</p>
                   </div>
                 ))}
@@ -997,11 +1119,11 @@ export default function Trainer() {
               <div className="space-y-2">
                 <p className="text-xs text-white/40 uppercase tracking-wider">Exercises</p>
                 {result.exercises?.map((ex, i) => (
-                  <div key={ex.id} className="glow-card shimmer rounded-xl p-4 flex items-center gap-4">
+                  <div key={ex.id} className="glow-card shimmer rounded-xl p-3.5 sm:p-4 flex items-start sm:items-center gap-3 sm:gap-4">
                     <div className="w-8 h-8 rounded-lg flex items-center justify-center text-sm font-semibold text-black flex-shrink-0 theme-gradient-primary-bg">{i + 1}</div>
-                    <div className="flex-1">
-                      <p className="font-medium text-sm text-white">{ex.name}</p>
-                      <p className="text-xs text-white/40">{ex.muscleGroup} · {ex.equipment} · {ex.durationMinutes}min · {ex.caloriesEstimate} cal</p>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium text-sm text-white break-words">{ex.name}</p>
+                      <p className="text-xs text-white/40 break-words">{ex.muscleGroup} · {ex.equipment} · {ex.durationMinutes}min · {ex.caloriesEstimate} cal</p>
                     </div>
                     <span className={`text-xs px-2 py-0.5 rounded-full flex-shrink-0 ${
                       ex.intensity === 'LOW' ? 'bg-green-500/10 text-green-400' :
@@ -1025,7 +1147,7 @@ export default function Trainer() {
               {/* Start Workout Button */}
               <button 
                 onClick={startWorkout}
-                className="w-full theme-gradient-primary-bg text-black font-bold py-4 rounded-2xl transition-all duration-200 flex items-center justify-center gap-2 pulse-glow shadow-lg shadow-[var(--theme-primary)]/10 hover:opacity-90 text-sm mt-4"
+                className="w-full min-h-[48px] theme-gradient-primary-bg text-black font-bold py-4 rounded-2xl transition-all duration-200 flex items-center justify-center gap-2 pulse-glow shadow-lg shadow-[var(--theme-primary)]/10 hover:opacity-90 text-sm mt-4"
               >
                 🚀 Start Workout Session
               </button>
