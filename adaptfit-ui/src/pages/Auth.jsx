@@ -291,7 +291,7 @@ export default function Auth({ onAuth }) {
   // OTP Verification View
   if (otpState.show) {
     return (
-      <div className="min-h-screen flex overflow-hidden bg-theme-bg transition-colors duration-400">
+      <div className="min-h-screen flex overflow-x-hidden bg-theme-bg transition-colors duration-400">
         {/* Left — Branding panel */}
         <motion.div
           initial={{ opacity: 0, x: -60 }}
@@ -340,7 +340,7 @@ export default function Auth({ onAuth }) {
           initial={{ opacity: 0, x: 60 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.7, ease: 'easeOut' }}
-          className="flex-1 flex items-center justify-center p-8 relative"
+          className="flex-1 flex items-center justify-center p-4 sm:p-8 relative"
         >
           <div className="orb orb-primary w-64 h-64" style={{ top: '-50px', right: '-50px' }} />
           <div className="orb orb-secondary w-48 h-48" style={{ bottom: '-30px', left: '-30px' }} />
@@ -359,7 +359,7 @@ export default function Auth({ onAuth }) {
             </p>
 
             <div className="space-y-6">
-              <div className="flex gap-2.5 justify-between" onPaste={handleOtpPaste}>
+              <div className="flex gap-1.5 sm:gap-2.5 justify-between" onPaste={handleOtpPaste}>
                 {otpCode.map((digit, idx) => (
                   <input
                     key={idx}
@@ -369,7 +369,7 @@ export default function Auth({ onAuth }) {
                     value={digit}
                     onChange={e => handleOtpChange(idx, e.target.value)}
                     onKeyDown={e => handleOtpKeyDown(idx, e)}
-                    className="w-12 h-14 text-center text-xl font-bold rounded-xl border border-white/10 bg-white/2 text-white focus:border-theme-primary focus:bg-theme-primary/5 outline-none transition-all glow-card"
+                    className="flex-1 max-w-[48px] h-12 sm:h-14 text-center text-xl font-bold rounded-xl border border-white/10 bg-white/2 text-white focus:border-theme-primary focus:bg-theme-primary/5 outline-none transition-all glow-card"
                     autoFocus={idx === 0}
                   />
                 ))}
@@ -423,7 +423,7 @@ export default function Auth({ onAuth }) {
 
   // Standard Login/Register View
   return (
-    <div className="min-h-screen flex overflow-hidden bg-theme-bg transition-colors duration-400">
+    <div className="min-h-screen flex overflow-x-hidden bg-theme-bg transition-colors duration-400">
       {/* Left — Branding panel */}
       <motion.div
         initial={{ opacity: 0, x: -60 }}
@@ -506,7 +506,7 @@ export default function Auth({ onAuth }) {
         initial={{ opacity: 0, x: 60 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.7, ease: 'easeOut' }}
-        className="flex-1 flex items-center justify-center p-8 relative"
+        className="flex-1 flex items-center justify-center p-4 sm:p-8 relative"
       >
         <div className="orb orb-primary w-64 h-64" style={{ top: '-50px', right: '-50px' }} />
         <div className="orb orb-secondary w-48 h-48" style={{ bottom: '-30px', left: '-30px' }} />
@@ -526,7 +526,7 @@ export default function Auth({ onAuth }) {
               <button
                 key={m}
                 onClick={() => { setMode(m); setError(''); setGoogleInitialized(false) }}
-                className="relative px-6 py-2 rounded-lg text-sm font-medium transition-all capitalize"
+                className="relative px-6 py-2 min-h-[44px] rounded-lg text-sm font-medium transition-all capitalize"
               >
                 {mode === m && (
                   <motion.div layoutId="auth-tab"
@@ -616,7 +616,7 @@ export default function Auth({ onAuth }) {
                 <button
                   onClick={submit}
                   disabled={loading}
-                  className="w-full py-3.5 rounded-xl font-semibold text-black flex items-center justify-center gap-2 transition-all pulse-glow shimmer disabled:opacity-50 mt-2 theme-gradient-primary-bg hover:opacity-90 shadow-lg shadow-[var(--theme-primary)]/10"
+                  className="w-full min-h-[44px] py-3.5 rounded-xl font-semibold text-black flex items-center justify-center gap-2 transition-all pulse-glow shimmer disabled:opacity-50 mt-2 theme-gradient-primary-bg hover:opacity-90 shadow-lg shadow-[var(--theme-primary)]/10"
                 >
                   {loading ? (
                     <div className="w-5 h-5 border-2 border-black/30 border-t-black rounded-full animate-spin" />

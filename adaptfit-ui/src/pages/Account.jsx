@@ -74,18 +74,18 @@ export default function Account({ theme, setTheme }) {
   const weightProgressPct = Math.min(100, Math.max(0, 100 - (weightDiff * 4))) // visual representation
 
   return (
-    <div className="p-8 page-enter">
-      <div className="mb-8">
+    <div className="p-4 sm:p-6 md:p-8 page-enter overflow-x-hidden">
+      <div className="mb-6 sm:mb-8">
         <p className="text-white/40 text-sm mb-1">Your settings & profile</p>
-        <h1 className="text-3xl font-semibold">Account Portal</h1>
+        <h1 className="text-[clamp(1.5rem,4vw,1.875rem)] md:text-3xl font-semibold">Account Portal</h1>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
         {/* Left Column — User Profile & Theme Customizer */}
-        <div className="space-y-4 lg:col-span-1">
+        <div className="space-y-4 lg:col-span-1 min-w-0">
           {/* Profile Card */}
-          <div className="bg-theme-surface border border-white/5 rounded-2xl p-6 glow-card">
+          <div className="bg-theme-surface border border-white/5 rounded-2xl p-4 sm:p-6 glow-card">
             <div className="flex flex-col items-center text-center mb-6">
               <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-3"
                 style={{ 
@@ -115,24 +115,24 @@ export default function Account({ theme, setTheme }) {
               )}
             </div>
             {user && (
-              <button onClick={logout} className="w-full flex items-center justify-center gap-2 bg-white/5 hover:bg-red-500/10 hover:text-red-400 text-white/40 py-2.5 rounded-xl text-sm transition-all duration-200 border border-white/5">
+              <button onClick={logout} className="w-full min-h-[44px] flex items-center justify-center gap-2 bg-white/5 hover:bg-red-500/10 hover:text-red-400 text-white/40 py-2.5 rounded-xl text-sm transition-all duration-200 border border-white/5">
                 <LogOut size={15} /> Sign out
               </button>
             )}
           </div>
 
           {/* Theme Selector Customizer */}
-          <div className="bg-theme-surface border border-white/5 rounded-2xl p-6 glow-card">
+          <div className="bg-theme-surface border border-white/5 rounded-2xl p-4 sm:p-6 glow-card">
             <div className="flex items-center gap-2 mb-4">
               <Palette size={16} style={{ color: 'var(--theme-primary)' }} />
               <p className="text-sm font-medium text-white">Appearance Theme</p>
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-2">
               {THEMES.map(t => (
                 <button
                   key={t.id}
                   onClick={() => setTheme(t.id)}
-                  className="p-3 rounded-xl border text-left transition-all duration-200"
+                  className="p-3.5 sm:p-3 min-h-[44px] rounded-xl border text-left transition-all duration-200"
                   style={{
                     borderColor: theme === t.id ? 'var(--theme-primary)' : 'rgba(255,255,255,0.05)',
                     backgroundColor: theme === t.id ? 'rgba(var(--theme-primary-rgb), 0.05)' : 'rgba(255,255,255,0.02)'
@@ -158,8 +158,8 @@ export default function Account({ theme, setTheme }) {
         </div>
 
         {/* Center Column — Fitness Goals & Weight Progress */}
-        <div className="space-y-4 lg:col-span-1">
-          <div className="bg-theme-surface border border-white/5 rounded-2xl p-6 glow-card space-y-5">
+        <div className="space-y-4 lg:col-span-1 min-w-0">
+          <div className="bg-theme-surface border border-white/5 rounded-2xl p-4 sm:p-6 glow-card space-y-5">
             <div className="flex items-center gap-2 border-b border-white/5 pb-3">
               <Award size={16} style={{ color: 'var(--theme-primary)' }} />
               <h2 className="font-semibold text-white">Fitness Goals & Level</h2>
@@ -168,12 +168,12 @@ export default function Account({ theme, setTheme }) {
             {/* Fitness Level */}
             <div>
               <p className="text-xs text-white/40 mb-2 uppercase tracking-wider">Target Level</p>
-              <div className="flex gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 {['BEGINNER', 'INTERMEDIATE', 'ADVANCED'].map(lvl => (
                   <button
                     key={lvl}
                     onClick={() => setFitnessLevel(lvl)}
-                    className="flex-1 py-2 rounded-xl text-xs font-semibold transition-all duration-200"
+                    className="min-h-[44px] py-2 px-2 rounded-xl text-xs font-semibold transition-all duration-200"
                     style={{
                       backgroundColor: fitnessLevel === lvl ? 'var(--theme-primary)' : 'rgba(255,255,255,0.02)',
                       color: fitnessLevel === lvl ? 'black' : 'rgba(255,255,255,0.4)',
@@ -189,12 +189,12 @@ export default function Account({ theme, setTheme }) {
             {/* Reminder Preference */}
             <div>
               <p className="text-xs text-white/40 mb-2 uppercase tracking-wider">Workout Reminders</p>
-              <div className="flex gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {['MORNING', 'AFTERNOON', 'EVENING', 'OFF'].map(rem => (
                   <button
                     key={rem}
                     onClick={() => setReminderTime(rem)}
-                    className="flex-1 py-2 rounded-xl text-[10px] font-semibold transition-all duration-200"
+                    className="min-h-[44px] py-2 px-2 rounded-xl text-xs sm:text-[10px] font-semibold transition-all duration-200"
                     style={{
                       backgroundColor: reminderTime === rem ? 'var(--theme-secondary)' : 'rgba(255,255,255,0.02)',
                       color: reminderTime === rem ? 'black' : 'rgba(255,255,255,0.4)',
@@ -259,8 +259,8 @@ export default function Account({ theme, setTheme }) {
         </div>
 
         {/* Right Column — App Preferences & Database Reset */}
-        <div className="space-y-4 lg:col-span-1">
-          <div className="bg-theme-surface border border-white/5 rounded-2xl p-6 glow-card space-y-5">
+        <div className="space-y-4 lg:col-span-1 min-w-0">
+          <div className="bg-theme-surface border border-white/5 rounded-2xl p-4 sm:p-6 glow-card space-y-5">
             <div className="flex items-center gap-2 border-b border-white/5 pb-3">
               <Sliders size={16} style={{ color: 'var(--theme-primary)' }} />
               <h2 className="font-semibold text-white">App Preferences</h2>
@@ -269,12 +269,12 @@ export default function Account({ theme, setTheme }) {
             {/* Measurement Units */}
             <div>
               <p className="text-xs text-white/40 mb-2 uppercase tracking-wider">Metrics Unit system</p>
-              <div className="flex gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {['METRIC', 'IMPERIAL'].map(unit => (
                   <button
                     key={unit}
                     onClick={() => setUnits(unit)}
-                    className="flex-1 py-2 rounded-xl text-xs font-semibold transition-all duration-200"
+                    className="min-h-[44px] py-2 px-3 rounded-xl text-xs font-semibold transition-all duration-200"
                     style={{
                       backgroundColor: units === unit ? 'var(--theme-secondary)' : 'rgba(255,255,255,0.02)',
                       color: units === unit ? 'black' : 'rgba(255,255,255,0.4)',
@@ -288,8 +288,8 @@ export default function Account({ theme, setTheme }) {
             </div>
 
             {/* Sound alerts toggle */}
-            <div className="flex items-center justify-between bg-white/2 border border-white/5 rounded-xl p-4">
-              <div className="flex flex-col">
+            <label className="flex items-center justify-between gap-3 bg-white/2 border border-white/5 rounded-xl p-4 min-h-[44px] cursor-pointer">
+              <div className="flex flex-col min-w-0">
                 <span className="text-sm font-semibold text-white">Session Sound Alerts</span>
                 <span className="text-[10px] text-white/30">Play sound when checking off tasks</span>
               </div>
@@ -297,10 +297,10 @@ export default function Account({ theme, setTheme }) {
                 type="checkbox"
                 checked={soundsEnabled}
                 onChange={() => setSoundsEnabled(!soundsEnabled)}
-                className="w-5 h-5 cursor-pointer accent-theme-primary"
+                className="w-5 h-5 cursor-pointer accent-theme-primary flex-shrink-0"
                 style={{ accentColor: 'var(--theme-primary)' }}
               />
-            </div>
+            </label>
 
             {/* Technical Information */}
             <div className="bg-white/2 border border-white/5 rounded-xl p-4 space-y-2 text-xs">
@@ -323,7 +323,7 @@ export default function Account({ theme, setTheme }) {
               <p className="text-xs text-white/30 uppercase tracking-wider mb-2">Technical Administration</p>
               <button 
                 onClick={resetWorkoutData}
-                className="w-full flex items-center justify-center gap-2 bg-red-500/5 hover:bg-red-500/10 text-red-400 border border-red-500/10 hover:border-red-500/20 py-3 rounded-xl text-sm font-medium transition-all duration-200"
+                className="w-full min-h-[44px] flex items-center justify-center gap-2 bg-red-500/5 hover:bg-red-500/10 text-red-400 border border-red-500/10 hover:border-red-500/20 py-3 rounded-xl text-sm font-medium transition-all duration-200"
               >
                 <Trash2 size={15} /> Reset Local Cache
               </button>
@@ -336,23 +336,23 @@ export default function Account({ theme, setTheme }) {
       {/* Developer settings collapsed details */}
       <div className="mt-8 border-t border-white/5 pt-6 select-none">
         <details className="group">
-          <summary className="text-xs text-white/20 hover:text-white/40 cursor-pointer list-none flex items-center gap-1.5 w-fit transition-colors duration-200">
+          <summary className="min-h-[44px] text-xs text-white/20 hover:text-white/40 cursor-pointer list-none flex items-center gap-1.5 w-fit transition-colors duration-200">
             <Sliders size={12} className="group-open:rotate-90 transition-transform duration-200" />
             <span>Developer Diagnostics Settings</span>
           </summary>
-          <div className="mt-4 p-5 rounded-2xl bg-white/1 border border-white/5 max-w-md glow-card text-left page-enter">
+          <div className="mt-4 p-4 sm:p-5 rounded-2xl bg-white/1 border border-white/5 max-w-md glow-card text-left page-enter">
             <div className="flex items-center gap-2 mb-3">
               <Link size={14} className="text-white/40" />
               <p className="text-xs font-semibold text-white/60">Local API Connection Server URL</p>
             </div>
             <p className="text-[10px] text-white/30 mb-3">Modify the default API connection port here if your local Spring Boot configuration differs.</p>
-            <div className="flex gap-2">
+            <div className="flex flex-col sm:flex-row gap-2">
               <input
                 value={url}
                 onChange={e => setUrl(e.target.value)}
-                className="flex-1 bg-white/5 border border-white/5 rounded-xl px-3 py-2 text-xs outline-none focus:border-white/20 text-white"
+                className="flex-1 min-h-[44px] bg-white/5 border border-white/5 rounded-xl px-3 py-2 text-xs outline-none focus:border-white/20 text-white"
               />
-              <button onClick={saveUrl} className="theme-gradient-primary-bg hover:opacity-90 text-black font-semibold px-4 py-2 rounded-xl text-xs transition-all duration-200 shadow-lg shadow-[var(--theme-primary)]/10">
+              <button onClick={saveUrl} className="min-h-[44px] theme-gradient-primary-bg hover:opacity-90 text-black font-semibold px-4 py-2 rounded-xl text-xs transition-all duration-200 shadow-lg shadow-[var(--theme-primary)]/10">
                 {urlSaved ? 'Saved!' : 'Save'}
               </button>
             </div>

@@ -107,25 +107,25 @@ export default function Dashboard() {
   const recentWorkout = history[0]
 
   return (
-    <div className="p-8 relative page-enter">
+    <div className="p-4 sm:p-6 md:p-8 relative page-enter overflow-x-hidden">
       {/* Header */}
-      <div className="mb-8">
+      <div className="mb-6 sm:mb-8">
         <p className="text-white/40 text-sm mb-1">
           {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
         </p>
-        <h1 className="text-3xl font-semibold">
+        <h1 className="text-[clamp(1.5rem,4vw,1.875rem)] md:text-3xl font-semibold">
           Welcome back, <span className="gradient-text">{user.name}</span>
         </h1>
       </div>
 
       {/* Stat cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
         {stats.map((s) => (
           <motion.div 
             key={s.label} 
             whileHover={{ scale: 1.03, y: -4 }}
             transition={{ type: 'spring', stiffness: 300, damping: 20 }}
-            className="glow-card shimmer rounded-2xl p-5 relative overflow-hidden cursor-pointer"
+            className="glow-card shimmer rounded-2xl p-4 sm:p-5 relative overflow-hidden cursor-pointer min-w-0"
             style={{ borderColor: s.glow, boxShadow: `0 0 25px ${s.glow}` }}
           >
             <div className={`w-10 h-10 rounded-xl flex items-center justify-center mb-4 ${s.bg}`}>
@@ -147,7 +147,7 @@ export default function Dashboard() {
           onClick={() => navigate('/trainer')}
           whileHover={{ scale: 1.02, y: -4 }}
           transition={{ type: 'spring', stiffness: 300, damping: 20 }}
-          className="gradient-border cursor-pointer group p-6 rounded-2xl"
+          className="gradient-border cursor-pointer group p-5 sm:p-6 rounded-2xl min-h-[44px]"
         >
           <div className="flex items-center justify-between">
             <div>
@@ -169,7 +169,7 @@ export default function Dashboard() {
           onClick={() => navigate('/bmi')}
           whileHover={{ scale: 1.02, y: -4 }}
           transition={{ type: 'spring', stiffness: 300, damping: 20 }}
-          className="glow-card rounded-2xl p-6 cursor-pointer group"
+          className="glow-card rounded-2xl p-5 sm:p-6 cursor-pointer group min-h-[44px]"
           style={{ 
             borderColor: 'rgba(var(--theme-secondary-rgb), 0.2)', 
             boxShadow: '0 0 25px rgba(var(--theme-secondary-rgb), 0.05)' 
@@ -195,9 +195,9 @@ export default function Dashboard() {
       {/* Bottom row */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Weekly progress ring */}
-        <div className="glow-card rounded-2xl p-6 flex flex-col items-center justify-center">
+        <div className="glow-card rounded-2xl p-5 sm:p-6 flex flex-col items-center justify-center min-w-0">
           <p className="text-sm text-white/40 mb-4">Weekly goal</p>
-          <svg viewBox="0 0 120 120" width="120" height="120">
+          <svg viewBox="0 0 120 120" width="120" height="120" className="w-28 h-28 sm:w-[120px] sm:h-[120px]">
             <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="10" />
             <motion.circle cx="60" cy="60" r="50" fill="none" stroke="url(#ring-gradient)" strokeWidth="10"
               strokeDasharray="314"
@@ -219,7 +219,7 @@ export default function Dashboard() {
         </div>
 
         {/* Recent workout */}
-        <div className="glow-card rounded-2xl p-6">
+        <div className="glow-card rounded-2xl p-5 sm:p-6 min-w-0">
           <div className="flex items-center gap-2 mb-3">
             <Activity size={16} style={{ color: 'var(--theme-primary)' }} />
             <p className="text-sm font-medium text-white/60">Last workout</p>
@@ -243,7 +243,7 @@ export default function Dashboard() {
             <div className="flex flex-col items-center justify-center h-20 text-center">
               <p className="text-white/20 text-sm">No workouts logged yet!</p>
               <button onClick={() => navigate('/trainer')}
-                className="text-xs mt-2 hover:opacity-80 transition-opacity"
+                className="text-xs mt-2 min-h-[44px] px-3 inline-flex items-center hover:opacity-80 transition-opacity"
                 style={{ color: 'var(--theme-primary)' }}>
                 Generate your first workout →
               </button>
@@ -252,7 +252,7 @@ export default function Dashboard() {
         </div>
 
         {/* Today's tip */}
-        <div className="glow-card shimmer rounded-2xl p-6">
+        <div className="glow-card shimmer rounded-2xl p-5 sm:p-6 min-w-0">
           <div className="flex items-center gap-2 mb-3">
             <Zap size={16} className="text-yellow-400" />
             <p className="text-sm font-medium text-white/60">Today's tip</p>

@@ -102,7 +102,8 @@ export default function ChatBot() {
     <>
       <motion.button
         onClick={() => setOpen(!open)}
-        className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-2xl flex items-center justify-center shadow-2xl pulse-glow"
+        aria-label={open ? 'Close AI chat' : 'Open AI chat'}
+        className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-30 w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shadow-2xl pulse-glow"
         style={{ background: 'linear-gradient(135deg, #22c55e, #16a34a)' }}
         whileHover={{ scale: 1.1 }}
         whileTap={{ scale: 0.95 }}
@@ -115,7 +116,7 @@ export default function ChatBot() {
         </AnimatePresence>
       </motion.button>
 
-      {!open && <div className="fixed bottom-16 right-6 z-50 w-3 h-3 bg-red-500 rounded-full border-2 border-[#0a0a0a]" />}
+      {!open && <div className="fixed bottom-14 right-4 sm:bottom-16 sm:right-6 z-30 w-3 h-3 bg-red-500 rounded-full border-2 border-[#0a0a0a]" />}
 
       <AnimatePresence>
         {open && (
@@ -124,24 +125,24 @@ export default function ChatBot() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 40, scale: 0.95 }}
             transition={{ type: 'spring', stiffness: 300, damping: 28 }}
-            className="fixed bottom-24 right-6 z-50 w-96 rounded-2xl overflow-hidden shadow-2xl border border-white/10"
-            style={{ background: '#111', maxHeight: '560px', display: 'flex', flexDirection: 'column' }}
+            className="fixed bottom-20 left-4 right-4 sm:left-auto sm:bottom-24 sm:right-6 z-30 w-auto sm:w-96 max-h-[75vh] sm:max-h-[560px] rounded-2xl overflow-hidden shadow-2xl border border-white/10"
+            style={{ background: '#111', display: 'flex', flexDirection: 'column' }}
           >
             {/* Header */}
             <div className="p-4 border-b border-white/5 flex items-center gap-3"
               style={{ background: 'linear-gradient(135deg, #0a1a0f, #111)' }}>
-              <div className="w-9 h-9 rounded-xl flex items-center justify-center"
+              <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
                 style={{ background: 'linear-gradient(135deg, #22c55e, #16a34a)' }}>
                 <Bot size={18} className="text-black" />
               </div>
-              <div className="flex-1">
+              <div className="flex-1 min-w-0">
                 <p className="font-semibold text-sm">AdaptFit AI</p>
                 <div className="flex items-center gap-1.5">
                   <div className="w-1.5 h-1.5 bg-green-400 rounded-full animate-pulse" />
                   <p className="text-xs text-white/40">Online · Fitness expert</p>
                 </div>
               </div>
-              <button onClick={() => setOpen(false)} className="text-white/20 hover:text-white/60 transition-colors">
+              <button onClick={() => setOpen(false)} aria-label="Minimize chat" className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center text-white/20 hover:text-white/60 transition-colors">
                 <Minimize2 size={16} />
               </button>
             </div>
@@ -217,11 +218,12 @@ export default function ChatBot() {
                   onChange={e => setInput(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && !e.shiftKey && send()}
                   placeholder="Ask me anything..."
-                  className="flex-1 bg-white/5 border border-white/5 rounded-xl px-4 py-2.5 text-sm text-white placeholder-white/20 outline-none focus:border-green-500/30 transition-all"
+                  className="flex-1 min-w-0 min-h-[44px] bg-white/5 border border-white/5 rounded-xl px-4 py-2.5 text-sm text-white placeholder-white/20 outline-none focus:border-green-500/30 transition-all"
                 />
                 <motion.button onClick={() => send()} disabled={!input.trim() || loading}
                   whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
-                  className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 disabled:opacity-30 transition-all"
+                  aria-label="Send message"
+                  className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center flex-shrink-0 disabled:opacity-30 transition-all"
                   style={{ background: 'linear-gradient(135deg, #22c55e, #16a34a)' }}>
                   {loading ? <Loader size={15} className="text-black animate-spin" /> : <Send size={15} className="text-black" />}
                 </motion.button>

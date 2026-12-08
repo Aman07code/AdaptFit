@@ -45,21 +45,21 @@ export default function BMICalculator() {
   ]
 
   return (
-    <div className="p-8 page-enter">
-      <div className="mb-8">
+    <div className="p-4 sm:p-6 md:p-8 page-enter overflow-x-hidden">
+      <div className="mb-6 sm:mb-8">
         <p className="text-white/40 text-sm mb-1">Body metrics</p>
-        <h1 className="text-3xl font-semibold">BMI Calculator</h1>
+        <h1 className="text-[clamp(1.5rem,4vw,1.875rem)] md:text-3xl font-semibold">BMI Calculator</h1>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Inputs */}
-        <div className="space-y-4">
-          <div className="bg-theme-surface border border-white/5 rounded-2xl p-6 space-y-4 glow-card">
-            <div className="grid grid-cols-2 gap-3">
+        <div className="space-y-4 min-w-0">
+          <div className="bg-theme-surface border border-white/5 rounded-2xl p-4 sm:p-6 space-y-4 glow-card">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {[['Height (cm)', height, setHeight], ['Weight (kg)', weight, setWeight], ['Age', age, setAge]].map(([label, val, set]) => (
-                <div key={label} className={label === 'Age' ? 'col-span-2' : ''}>
+                <div key={label} className={label === 'Age' ? 'sm:col-span-2' : ''}>
                   <p className="text-xs text-white/40 mb-1">{label}</p>
-                  <input type="number" value={val} onChange={e => set(e.target.value)} className="w-full bg-white/5 border border-white/5 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-white/20 text-white" />
+                  <input type="number" value={val} onChange={e => set(e.target.value)} className="w-full min-h-[44px] bg-white/5 border border-white/5 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-white/20 text-white" />
                 </div>
               ))}
             </div>
@@ -69,7 +69,7 @@ export default function BMICalculator() {
               <div className="flex gap-2">
                 {['MALE', 'FEMALE'].map(g => (
                   <button key={g} onClick={() => setGender(g)} 
-                    className="flex-1 py-2 rounded-xl text-sm font-medium transition-all duration-200"
+                    className="flex-1 min-h-[44px] py-2 rounded-xl text-sm font-medium transition-all duration-200"
                     style={gender === g ? { backgroundColor: 'var(--theme-primary)', color: 'black', fontWeight: 600 } : { backgroundColor: 'rgba(255,255,255,0.05)', color: 'rgba(255,255,255,0.4)' }}
                   >
                     {g}
@@ -83,7 +83,7 @@ export default function BMICalculator() {
               <div className="flex flex-wrap gap-2">
                 {ACTIVITIES.map(a => (
                   <button key={a.value} onClick={() => setActivity(a.value)} 
-                    className="px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200"
+                    className="px-3.5 py-2 min-h-[44px] rounded-lg text-xs font-medium transition-all duration-200"
                     style={activity === a.value ? { backgroundColor: 'var(--theme-secondary)', color: 'black', fontWeight: 600 } : { backgroundColor: 'rgba(255,255,255,0.05)', color: 'rgba(255,255,255,0.4)' }}
                   >
                     {a.label}
@@ -94,10 +94,10 @@ export default function BMICalculator() {
 
             <div>
               <p className="text-xs text-white/40 mb-2">Goal</p>
-              <div className="flex gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 {[['LOSE', 'Lose fat'], ['MAINTAIN', 'Maintain'], ['GAIN', 'Gain muscle']].map(([val, label]) => (
                   <button key={val} onClick={() => setGoal(val)} 
-                    className="flex-1 py-2 rounded-xl text-xs font-medium transition-all duration-200"
+                    className="min-h-[44px] py-2 px-3 rounded-xl text-xs font-medium transition-all duration-200"
                     style={goal === val ? { backgroundColor: 'var(--theme-primary)', color: 'black', fontWeight: 600 } : { backgroundColor: 'rgba(255,255,255,0.05)', color: 'rgba(255,255,255,0.4)' }}
                   >
                     {label}
@@ -107,22 +107,22 @@ export default function BMICalculator() {
             </div>
           </div>
 
-          <button onClick={calculate} className="w-full theme-gradient-primary-bg hover:opacity-90 text-black font-semibold py-4 rounded-2xl transition-all duration-200 shadow-lg shadow-[var(--theme-primary)]/10 pulse-glow shimmer">
+          <button onClick={calculate} className="w-full min-h-[48px] theme-gradient-primary-bg hover:opacity-90 text-black font-semibold py-4 rounded-2xl transition-all duration-200 shadow-lg shadow-[var(--theme-primary)]/10 pulse-glow shimmer">
             Calculate
           </button>
         </div>
 
         {/* Result */}
-        <div>
+        <div className="min-w-0">
           {!result ? (
-            <div className="bg-theme-surface border border-white/5 rounded-2xl p-8 h-full flex items-center justify-center text-white/20 text-sm glow-card min-h-[300px]">
+            <div className="bg-theme-surface border border-white/5 rounded-2xl p-6 sm:p-8 h-full flex items-center justify-center text-center text-white/20 text-sm glow-card min-h-[240px] sm:min-h-[300px]">
               Fill in your details and calculate
             </div>
           ) : (
-            <div className="bg-theme-surface border border-white/5 rounded-2xl p-6 space-y-5 glow-card">
+            <div className="bg-theme-surface border border-white/5 rounded-2xl p-4 sm:p-6 space-y-5 glow-card">
               <div className="rounded-xl p-4 border" style={{ backgroundColor: info.bg, borderColor: info.border }}>
                 <p className="text-xs text-white/40 mb-1">Your BMI</p>
-                <p className={`text-4xl font-semibold ${info.color}`}>{result.bmi}</p>
+                <p className={`text-[clamp(2rem,6vw,2.25rem)] sm:text-4xl font-semibold ${info.color}`}>{result.bmi}</p>
                 <p className={`text-sm font-medium mt-1 ${info.color}`}>{info.label}</p>
               </div>
 
@@ -147,16 +147,16 @@ export default function BMICalculator() {
                     <div className="absolute -top-3 w-1.5 h-1.5 bg-[#0f1411] border-r border-b border-white/10 rotate-45 pointer-events-none" />
                   </motion.div>
                 </div>
-                <div className="flex justify-between text-xs text-white/20 mt-3 font-semibold px-1">
-                  <span>15 (Under)</span>
-                  <span>18.5 (Normal)</span>
-                  <span>25 (Over)</span>
-                  <span>30 (Obese)</span>
+                <div className="flex justify-between gap-1 text-[11px] sm:text-xs text-white/25 mt-3 font-semibold px-0.5 sm:px-1">
+                  <span>15<span className="hidden sm:inline"> (Under)</span></span>
+                  <span>18.5<span className="hidden sm:inline"> (Normal)</span></span>
+                  <span>25<span className="hidden sm:inline"> (Over)</span></span>
+                  <span>30<span className="hidden sm:inline"> (Obese)</span></span>
                   <span>40</span>
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
                 {[['BMR', result.bmr + ' cal', 'Base metabolic rate'], ['TDEE', result.tdee + ' cal', 'Daily energy use'], ['Target', result.calories + ' cal', goal === 'LOSE' ? 'Deficit' : goal === 'GAIN' ? 'Surplus' : 'Maintain']].map(([label, val, sub]) => (
                   <div key={label} className="bg-white/2 border border-white/5 rounded-xl p-3 text-center">
                     <p className="text-xs text-white/40 mb-1">{label}</p>
